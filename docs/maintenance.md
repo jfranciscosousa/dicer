@@ -8,16 +8,16 @@
   to install tools from `.tool-versions` before the build, and the build image can lack the pnpm plugin.
 - Keep the pnpm pins in `mise.toml` and [`package.json`](../package.json) at `12.18.0` until you can
   verify the Workers Builds version. The owner decided that pnpm follows Cloudflare. The
-  [README](../README.md) lists the expected settings, not the live settings. A previous read returned
-  HTTP 403. The live version was still unverified on 2026-11-18, when the latest stable pnpm was
-  `12.21.0`. Do not change Cloudflare settings without approval.
+  [README](../README.md) lists the expected settings, not the live settings. The Workers Builds
+  API returned HTTP 403 on 2026-12-10. The latest policy-eligible pnpm was `12.28.0`. Revisit when
+  you can read the live build variables. Do not change Cloudflare settings without approval.
 - Use `pnpm install --frozen-lockfile` and the scripts in `package.json`. Approve required dependency
   build scripts explicitly in [`pnpm-workspace.yaml`](../pnpm-workspace.yaml). Do not enable all
   dependency scripts.
 - Keep the compatibility date in [`wrangler.jsonc`](../wrangler.jsonc) and
   [`vitest.config.ts`](../vitest.config.ts) aligned. Use a date supported by Wrangler and the Vite
-  plugin. The plugin can use an older workerd than Wrangler. On 2026-11-18, the plugin's workerd
-  supported `2026-11-10`, the date set in both files.
+  plugin. The plugin can use an older workerd than Wrangler. On 2026-12-10 the plugin used
+  workerd `1.20261201.1`, which supports `2026-12-01`.
 - Vite builds `src/prod.tsx` into `dist/dicer/`. For an approved deployment, `pnpm run deploy` builds
   before Wrangler deploys the generated configuration. Do not restore a custom Wrangler build command.
 - Per the README, Cloudflare Workers Builds deploys pushes to `master` to production, and preview
@@ -26,24 +26,31 @@
 
 ## Temporary pins and upstream constraints
 
-- Vitest stays at `5.1.0` because `5.1.1` has not passed pnpm's release-age policy. Update after the
-  policy accepts it without an exclusion. Checked 2026-11-18.
-- Cloudflare's tools pin Miniflare `5.20261110.0-beta` and `5.20261117.0-beta`, and unenv `2.0.0-rc.24`.
-  Miniflare pins youch `4.1.0-beta.10` even though `4.1.1` is stable. Recheck when the upstream tools
-  adopt newer or stable releases. Checked 2026-11-18.
-- Rolldown's optional WASI binding pins `@emnapi/core` and `@emnapi/runtime` at `2.0.0-beta.2`.
-  Recheck when Rolldown updates those pins or adopts stable v2. Checked 2026-11-18.
+- Pin `@cloudflare/vite-plugin` to `1.72.1`. Version `2.0.1` rejects `wrangler.jsonc` and requires
+  `cloudflare.config.ts`. Revisit when the project can migrate the build, deploy, and local D1
+  configuration together. Checked 2026-12-10.
+- Keep `@types/node` on major 24 to match the local and CI runtime. The lockfile uses `24.19.4`
+  because `24.19.5` does not yet pass pnpm's release-age policy. Update when the policy accepts it
+  without an exclusion. Checked 2026-12-10.
+- Vite plugin `1.72.1` pins Miniflare `5.20261201.0-beta`; Wrangler and the Vitest plugin use stable
+  `5.20261207.1`. The remaining beta can go when the Vite plugin migrates. Both Miniflare versions
+  pin youch `4.1.0-beta.10` despite stable `4.1.1`. Revisit when Miniflare updates its pin.
+  Checked 2026-12-10.
+- The Vite plugin, Wrangler, and `@cloudflare/unenv-preset` pin unenv `2.0.0-rc.24`. Revisit when
+  they adopt a newer v2 release. Checked 2026-12-10.
+- Wrangler's Cloudflare SDK uses `formdata-node 4.4.1`, which pins `web-streams-polyfill` to
+  `4.0.0-beta.3` and depends on deprecated `node-domexception`. Revisit when the SDK updates or
+  removes `formdata-node`. Checked 2026-12-10.
 
 ## Audit
 
-- The full audit reports high-severity [picomatch ReDoS](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
-  in `4.0.7`. It is transitive through the Vite and Vitest toolchain and is absent from the production
-  dependency graph. No patched release was available on 2026-11-18. Recheck when a patched version
-  is published. Do not suppress the finding.
-- GitHub Dependabot alerts returned HTTP 403 (disabled) on 2026-11-18. Use the full local audit until
+- The full and production pnpm audits reported no findings on 2026-12-10. The Cloudflare toolchain
+  update resolves the high-severity [ws advisory](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
+  with `ws 8.23.1`, without an override. GitHub withdrew the prior
+  [picomatch advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf); `picomatch 4.0.7` remains
+  in the development toolchain.
+- GitHub Dependabot alerts returned HTTP 403 (disabled) on 2026-12-10. Use the full local audit until
   alerts are enabled.
-- The dice roller upgrade to `5.5.3` removed the need for the `mathjs` override. It resolves to
-  `mathjs 15.2.0` without an override. The production audit was clean on 2026-11-18.
 
 ## Verification
 
