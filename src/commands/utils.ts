@@ -1,6 +1,8 @@
 import {
   ApplicationCommandTypes,
   CreateApplicationCommand,
+  DiscordApplicationIntegrationType,
+  DiscordInteractionContextType,
   InteractionResponse,
   InteractionResponseTypes,
   InteractionTypes,
@@ -46,6 +48,19 @@ type BaseCommand = {
   type: ApplicationCommandTypes;
 } & CreateApplicationCommand;
 
+// Declared explicitly so commands work in user installs and in every context.
+const AVAILABILITY = {
+  integrationTypes: [
+    DiscordApplicationIntegrationType.GuildInstall,
+    DiscordApplicationIntegrationType.UserInstall,
+  ],
+  contexts: [
+    DiscordInteractionContextType.Guild,
+    DiscordInteractionContextType.BotDm,
+    DiscordInteractionContextType.PrivateChannel,
+  ],
+} satisfies Pick<CreateApplicationCommand, "integrationTypes" | "contexts">;
+
 type BuildCommandArgs<T> = CommandWithArguments<T> | CommandWithoutArguments;
 
 // This functions looks useless but it actually allow us to infer types automatically.
@@ -53,6 +68,7 @@ type BuildCommandArgs<T> = CommandWithArguments<T> | CommandWithoutArguments;
 export function buildCommand<T>(commandProps: BuildCommandArgs<T>): Command<T> {
   if (!commandProps.buildArguments) {
     return {
+      ...AVAILABILITY,
       ...commandProps,
       handleInteraction: () => {
         try {
@@ -70,6 +86,7 @@ export function buildCommand<T>(commandProps: BuildCommandArgs<T>): Command<T> {
   }
 
   return {
+    ...AVAILABILITY,
     ...commandProps,
     handleInteraction: (i) => {
       try {
