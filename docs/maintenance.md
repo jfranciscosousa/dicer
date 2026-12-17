@@ -15,26 +15,24 @@
 - Use `pnpm install --frozen-lockfile` and the scripts in `package.json`. Approve required dependency
   build scripts explicitly in [`pnpm-workspace.yaml`](../pnpm-workspace.yaml). Do not enable all
   dependency scripts.
-- Keep the compatibility date in [`wrangler.jsonc`](../wrangler.jsonc) and
-  [`vitest.config.ts`](../vitest.config.ts) aligned. Use a date supported by Wrangler and the Vite
+- Keep the compatibility date in [`cloudflare.config.ts`](../cloudflare.config.ts),
+  [`wrangler.dev.jsonc`](../wrangler.dev.jsonc), and [`vitest.config.ts`](../vitest.config.ts) aligned. Use a date supported by Wrangler and the Vite
   plugin. The plugin can use an older workerd than Wrangler. On 2026-12-10 the plugin used
   workerd `1.20261201.1`, which supports `2026-12-01`.
-- Vite builds `src/prod.tsx` into `dist/dicer/`. For an approved deployment, `pnpm run deploy` builds
-  before Wrangler deploys the generated configuration. Do not restore a custom Wrangler build command.
+- Vite builds `src/prod.tsx` into `.cloudflare/output/v1/`. For an approved deployment, `pnpm run deploy` builds
+  and then runs `cf deploy --prebuilt`. Do not restore a custom Wrangler build command.
+- `cloudflare.config.ts` is the production configuration. Wrangler only reads `wrangler.dev.jsonc`, for
+  the Node socket client's local D1 proxy. `bindings.secret()` entries declare the Discord secrets.
 - Per the README, Cloudflare Workers Builds deploys pushes to `master` to production, and preview
   branch deployments are disabled. The GitHub Actions workflow also registers global Discord
   commands on pushes to `master`. Obtain approval before a push or merge to `master`.
 
 ## Temporary pins and upstream constraints
 
-- Pin `@cloudflare/vite-plugin` to `1.72.1`. Version `2.2.0` still rejects `wrangler.jsonc` and requires
-  `cloudflare.config.ts`. Revisit when the project can migrate the build, deploy, and local D1
-  configuration together. Checked 2026-12-17.
 - Keep `@types/node` on the major version of the runtime (26).
-- Vite plugin `1.72.1` pins Miniflare `5.20261201.0-beta`; Wrangler and the Vitest plugin use stable
-  `5.20261210.1`. The remaining beta can go when the Vite plugin migrates. Both Miniflare versions
-  pin youch `4.1.0-beta.10` despite stable `4.1.1`. Revisit when Miniflare updates its pin.
-  Checked 2026-12-17.
+- Wrangler, `cf`, and the Vitest plugin use Miniflare `5.20261210.1`; the Vite plugin uses
+  `5.20261216.0`. Both pin youch `4.1.0-beta.10` despite stable `4.1.1`. Revisit when Miniflare
+  updates its pin. Checked 2026-12-17.
 - The Vite plugin, Wrangler, and `@cloudflare/unenv-preset` pin unenv `2.0.0-rc.24`. Revisit when
   they adopt a newer v2 release. Checked 2026-12-17.
 - Wrangler's Cloudflare SDK uses `formdata-node 4.4.1`, which pins `web-streams-polyfill` to

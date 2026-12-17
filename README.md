@@ -51,14 +51,14 @@ otherwise Wrangler uses `.dev.vars` instead. Keep `.env` out of Git. Production
 uses Cloudflare Worker secrets; GitHub Actions uses repository secrets, not `.env`.
 
 Vite serves `http://localhost:5173` and runs the app in the Workers runtime. `GET /` renders the existing home page;
-`POST /bot` requires a valid Discord signature. Local D1 data stays in `.wrangler`
+`POST /bot` requires a valid Discord signature. Local D1 data stays in `.cloudflare/state`
 and survives restarts. No Cloudflare login or remote database is required.
 
 [Vite with Cloudflare's plugin](https://hono.dev/docs/getting-started/cloudflare-workers-vite)
-builds `src/prod.tsx` into `dist/dicer/`, including the Worker bundle and generated
-Wrangler configuration. No client-side bundle or static assets are required.
+builds `src/prod.tsx` into `.cloudflare/output/v1/`, including the Worker bundle and
+generated Build Output configuration. No client-side bundle or static assets are required.
 `pnpm run dev` reloads source changes. `pnpm run deploy` builds with Vite before
-Wrangler deploys the generated output.
+`cf deploy --prebuilt` deploys the generated output.
 
 ### Discord socket development
 
@@ -68,7 +68,7 @@ bot credentials first. Run `pnpm run db:migrate` before the first start and afte
 new migrations are added. This separate command applies local D1 migrations and
 may ask for confirmation. `dev:socket` only loads `.env` and starts the Node socket
 client; it does not apply migrations. All commands, including saved macros, work through
-Wrangler's local D1 platform proxy. Data persists in `.wrangler/state/v3` and uses
+Wrangler's local D1 platform proxy. Data persists in `.cloudflare/state/v3` and uses
 the same local database as Vite. This command never connects to production D1.
 
 Use a separate Discord application and bot token for development. Its interactions
@@ -101,13 +101,13 @@ production. Preview branch deployments are disabled; other branches do not deplo
 A push or merge to `master` therefore requires deployment approval. GitHub Actions
 also registers global Discord commands on pushes to `master`.
 
-`wrangler.jsonc` configures the production D1 database
+`cloudflare.config.ts` configures the production D1 database
 `b8819b86-af53-49f3-8678-6a472deb1d18` with binding name `DB`.
 The remote schema must be applied before macro commands can work.
 
 After approval:
 
-1. Apply the schema with `pnpm exec wrangler d1 migrations apply dicer --remote`,
+1. Apply the schema with `pnpm exec cf d1 migrations apply b8819b86-af53-49f3-8678-6a472deb1d18`,
    or execute `migrations/0001_macros.sql` in the D1 dashboard console.
 2. Create or select the Cloudflare Worker named `dicer`. For Workers Builds Git
    integration, select `master` as the production branch, set the build command
@@ -121,7 +121,7 @@ After approval:
 4. Deploy through Workers Builds or `pnpm run deploy`.
 
 The compatibility date, Node compatibility flag, and production D1 binding come
-from `wrangler.jsonc`. No preview branches or preview databases are configured.
+from `cloudflare.config.ts`. No preview branches or preview databases are configured.
 
 On the approved environment, verify the home page, a signed Discord ping, and
 macro creation, listing, overwriting, and rolling. Discord requires a response

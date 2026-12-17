@@ -8,3 +8,7 @@ node_modules/
 
 # exclusions
 !.env.sample
+
+!.dev.vars.example
+!.env.example
+.cloudflare/
