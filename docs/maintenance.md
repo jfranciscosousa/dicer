@@ -30,9 +30,8 @@
 ## Temporary pins and upstream constraints
 
 - Keep `@types/node` on the major version of the runtime (26).
-- Wrangler, `cf`, and the Vitest plugin use Miniflare `5.20261210.1`; the Vite plugin uses
-  `5.20261216.0`. Both pin youch `4.1.0-beta.10` despite stable `4.1.1`. Revisit when Miniflare
-  updates its pin. Checked 2026-12-17.
+- Wrangler, `cf`, and the Vite and Vitest plugins use Miniflare `5.20261210.1`. It pins youch
+  `4.1.0-beta.10` despite stable `4.1.1`. Revisit when Miniflare updates its pin. Checked 2026-12-17.
 - The Vite plugin, Wrangler, and `@cloudflare/unenv-preset` pin unenv `2.0.0-rc.24`. Revisit when
   they adopt a newer v2 release. Checked 2026-12-17.
 - Wrangler's Cloudflare SDK uses `formdata-node 4.4.1`, which pins `web-streams-polyfill` to
