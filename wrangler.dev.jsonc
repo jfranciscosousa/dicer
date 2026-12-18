@@ -1,20 +1,13 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "dicer",
-  "main": "./src/prod.tsx",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": { "DEVELOPMENT": "false" },
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1
-  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "dicer",
-      "database_id": "b8819b86-af53-49f3-8678-6a472deb1d18",
-      "migrations_dir": "migrations"
+      "database_id": "b8819b86-af53-49f3-8678-6a472deb1d18"
     }
   ]
 }

@@ -12,7 +12,7 @@ import rollMacro from "@/commands/roll_macro.ts";
 test("socket commands use persistent local D1 from Node", async () => {
   const path = await mkdtemp(join(tmpdir(), "dicer-socket-"));
   const options = {
-    configPath: "wrangler.jsonc",
+    configPath: "wrangler.dev.jsonc",
     persist: { path },
     remoteBindings: false,
   };

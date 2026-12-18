@@ -6,7 +6,8 @@ import { setLocalDatabase } from "@/kv.ts";
 import { getPlatformProxy } from "wrangler";
 
 const platform = await getPlatformProxy<{ DB: D1Database }>({
-  configPath: "wrangler.jsonc",
+  configPath: "wrangler.dev.jsonc",
+  persist: { path: ".cloudflare/state" },
   remoteBindings: false,
 });
 setLocalDatabase(platform.env.DB);

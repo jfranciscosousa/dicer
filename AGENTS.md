@@ -1,6 +1,6 @@
 # Dicer
 
-Discord dice bot on Cloudflare Workers with slash commands, saved macros, and roll statistics. Hono handles signed `POST /bot` interactions. Macros use Cloudflare D1 through the `DB` binding. Local development uses Vite with `@cloudflare/vite-plugin` in the Workers runtime. `pnpm run dev:socket` receives Discord interactions over WebSocket in Node and uses Wrangler's local D1 platform proxy with the same command handlers.
+Discord dice bot on Cloudflare Workers with slash commands, saved macros, and roll statistics. Hono handles signed `POST /bot` interactions. Macros use Cloudflare D1 through the `DB` binding. Production configuration lives in `cloudflare.config.ts`. Local development uses Vite with `@cloudflare/vite-plugin` in the Workers runtime. `pnpm run dev:socket` receives Discord interactions over WebSocket in Node and uses Wrangler's local D1 platform proxy (`wrangler.dev.jsonc`) with the same command handlers.
 
 ## Conventions
 
@@ -9,7 +9,7 @@ Discord dice bot on Cloudflare Workers with slash commands, saved macros, and ro
 - Keep tests next to the corresponding feature path under `test/` and name them `*.test.ts`.
 - Preserve the existing TypeScript and TSX formatting.
 - Do not commit secrets. Copy `.env.sample` to `.env` for all local tools: Wrangler, the Node socket client, and Discord maintenance tasks. Do not create `.dev.vars`; it takes precedence over `.env` in Wrangler. Migrate existing `.dev.vars` values to `.env`, then remove `.dev.vars`. Production uses Worker secrets; GitHub Actions uses repository secrets. Tests use fake bindings from `vitest.config.ts` and local D1.
-- Run `pnpm run db:migrate` to apply local D1 migrations before the first development start and after new migrations are added. `dev:socket` does not apply migrations. Socket development shares `.wrangler/state/v3` with Vite. Keep `remoteBindings: false` in the socket platform proxy. Use a separate development Discord application with no interactions endpoint; never change the production endpoint for local testing.
+- Run `pnpm run db:migrate` to apply local D1 migrations before the first development start and after new migrations are added. `dev:socket` does not apply migrations. Socket development shares `.cloudflare/state/v3` with Vite. Keep `remoteBindings: false` in the socket platform proxy. Use a separate development Discord application with no interactions endpoint; never change the production endpoint for local testing.
 - Pushes and merges to `master` require approval because they deploy production and trigger global Discord command registration. Manual deployments, remote migrations, and Discord maintenance tasks also require approval.
 
 [Runtime and dependency maintenance](docs/maintenance.md)

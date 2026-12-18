@@ -20,10 +20,12 @@
     ]
   },
   "include": [
+    ".cloudflare/types",
     "src",
     "tasks",
     "test",
     "vitest.config.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "cloudflare.config.ts"
   ]
 }
