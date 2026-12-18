@@ -3,7 +3,7 @@ import { bindings, defineConfig } from "cf/config";
 export default defineConfig({
 	worker: {
 		name: "dicer",
-		compatibilityDate: "2026-12-01",
+		compatibilityDate: "2026-12-10",
 		compatibilityFlags: [
 			"nodejs_compat",
 		],

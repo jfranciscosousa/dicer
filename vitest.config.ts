@@ -10,7 +10,7 @@ export default defineConfig({
   },
   plugins: [cloudflareTest({
     miniflare: {
-      compatibilityDate: "2026-12-01",
+      compatibilityDate: "2026-12-10",
       compatibilityFlags: ["nodejs_compat"],
       d1Databases: ["DB"],
       bindings: {
