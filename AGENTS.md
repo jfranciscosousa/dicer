@@ -13,3 +13,7 @@ Discord dice bot on Cloudflare Workers with slash commands, saved macros, and ro
 - Pushes and merges to `master` require approval because they deploy production and trigger global Discord command registration. Manual deployments, remote migrations, and Discord maintenance tasks also require approval.
 
 [Runtime and dependency maintenance](docs/maintenance.md)
+
+## TypeScript checks
+
+Always run `tsrs` with `--fast`. The package scripts already do this. If you run `tsrs` directly, add `--fast`. If a result looks wrong, compare with `--fast false`.
