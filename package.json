@@ -11,7 +11,7 @@
     "dev:socket": "tsx --env-file=.env src/dev.ts",
     "db:migrate": "cf d1 migrations apply b8819b86-af53-49f3-8678-6a472deb1d18 --local",
     "run": "tsx",
-    "check": "tsc --noEmit",
+    "check": "tsrs --noEmit",
     "test": "vitest run && tsx --test test/socket.test.ts",
     "build": "vite build",
     "deploy": "pnpm run build && cf deploy --prebuilt"
@@ -29,6 +29,7 @@
     "@cloudflare/workers-types": "^5.20261216.1",
     "@types/node": "^26.6.12",
     "cf": "^1.1.0",
+    "tsrs": "~7.1.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
