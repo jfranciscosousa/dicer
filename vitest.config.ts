@@ -22,6 +22,9 @@ export default defineConfig({
   })],
   test: {
     exclude: [...configDefaults.exclude, "test/socket.test.ts"],
+    // One shared Worker transforms the Discord library once, not once per test file.
+    isolate: false,
+    maxWorkers: 1,
     setupFiles: ["./test/setup.ts"],
   },
 });
