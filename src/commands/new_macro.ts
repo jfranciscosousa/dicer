@@ -1,5 +1,5 @@
 import { buildCommand, getOptionValue, getUser } from "@/commands/utils.ts";
-import { openKv } from "@/kv.ts";
+import { MACRO_LIMIT, openKv } from "@/kv.ts";
 import { DiceLimitError, rollExpression } from "@/commands/dice.ts";
 import {
   ApplicationCommandOptionTypes,
@@ -45,8 +45,14 @@ const NEW_MACRO_COMMAND = buildCommand({
       rollExpression(expression);
 
       const kv = await openKv();
-      await kv.set(["macro", userId, macroName], expression);
+      const saved = await kv.set(["macro", userId, macroName], expression);
       kv.close();
+      if (!saved) {
+        return {
+          type: InteractionResponseTypes.ChannelMessageWithSource,
+          data: { content: `<@${userId}> you have reached the limit of ${MACRO_LIMIT} macros. You can still update existing macros.` },
+        };
+      }
 
       return {
         type: InteractionResponseTypes.ChannelMessageWithSource,

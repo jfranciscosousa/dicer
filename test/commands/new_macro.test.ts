@@ -2,7 +2,8 @@ import { test } from "vitest";
 import { assertEquals, assertStringIncludes } from "../assert.ts";
 import NEW_MACRO_COMMAND from "@/commands/new_macro.ts";
 import { InteractionResponseTypes, InteractionTypes } from "discord";
-import { clearKv, getMacro } from "./kv_helpers.ts";
+import { clearKv, getMacro, setMacro } from "./kv_helpers.ts";
+import { MACRO_LIMIT } from "@/kv.ts";
 
 const USER_ID = BigInt(123456789);
 
@@ -56,6 +57,16 @@ test("new_macro - overwrites an existing macro", async () => {
     buildInteraction("attack", "1d20+5"),
   );
   assertEquals(await getMacro(USER_ID, "attack"), "1d20+5");
+});
+
+test("new_macro - explains when the macro limit is reached", async () => {
+  await clearKv();
+  for (let i = 0; i < MACRO_LIMIT; i++) {
+    await setMacro(USER_ID, `name${i}`, "1d6");
+  }
+  const result = await NEW_MACRO_COMMAND.handleInteraction(buildInteraction("extra", "1d6"));
+  assertStringIncludes(getContent(result), "limit of 100 macros");
+  assertEquals(await getMacro(USER_ID, "extra"), null);
 });
 
 test("new_macro - too many dice returns chill message", async () => {

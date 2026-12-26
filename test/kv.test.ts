@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { openKv } from "@/kv.ts";
 import { clearKv } from "./commands/kv_helpers.ts";
 
-test("D1 preserves large user IDs, overwrites, long strings and sorted user-scoped lists", async () => {
+test("D1 preserves large user IDs, overwrites, long strings and user-scoped lists", async () => {
   await clearKv();
   const kv = await openKv();
   const userId = 123456789012345678n;
@@ -14,14 +14,9 @@ test("D1 preserves large user IDs, overwrites, long strings and sorted user-scop
   expect((await kv.get(["macro", userId, "missing"])).value).toBeNull();
   expect((await kv.get(["macro", userId, "attack"])).value).toBe(expression);
   expect((await kv.get(["macro", userId + 1n, "attack"])).value).toBeNull();
-  const records = [];
-  for await (const record of kv.list({ prefix: ["macro", userId] })) {
-    records.push(record);
-  }
-  expect(records).toEqual([
-    { key: ["macro", userId, "attack"], value: expression },
-    { key: ["macro", userId, "zeta"], value: "1d20" },
-  ]);
+  const records = await kv.listPage(userId);
+  expect(records.map(({ macro_name }) => macro_name)).toEqual(["zeta", "attack"]);
+  expect(records[1].expression).toBe(expression.slice(0, 181));
   await kv.set(["macro", userId, "quote' ; DROP TABLE macros; --"], "1d6");
   expect((await kv.get(["macro", userId, "zeta"])).value).toBe("1d20");
   kv.close();
