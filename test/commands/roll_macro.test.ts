@@ -66,3 +66,15 @@ test("roll_macro - macro with extra expression is rolled", async () => {
   assertStringIncludes(getContent(result), `<@${USER_ID}>`);
   assertStringIncludes(getContent(result), "base");
 });
+
+
+test("roll_macro - limits the combined macro and extra expression", async () => {
+  await clearKv();
+  await setMacro(USER_ID, "base", "60d6");
+
+  const result = await ROLL_MACRO_COMMAND.handleInteraction(
+    buildInteraction("base", "+ 41d6"),
+  );
+
+  assertStringIncludes(getContent(result), "at most 500 characters and 100 dice");
+});

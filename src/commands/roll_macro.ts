@@ -1,6 +1,6 @@
 import { buildCommand, getOptionValue, getUser } from "@/commands/utils.ts";
 import { openKv } from "@/kv.ts";
-import { DiceRoller } from "dice-roller";
+import { DiceLimitError, rollExpression } from "@/commands/dice.ts";
 import {
   ApplicationCommandOptionTypes,
   ApplicationCommandTypes,
@@ -42,8 +42,6 @@ const ROLL_MACRO_COMMAND = buildCommand({
   },
   run: async ({ macroName, extraExpression, userId }) => {
     try {
-      const roller = new DiceRoller();
-
       const kv = await openKv();
       const macro = (await kv.get<string>(["macro", userId, macroName]))
         .value;
@@ -59,8 +57,7 @@ const ROLL_MACRO_COMMAND = buildCommand({
         };
       }
 
-      if (extraExpression) roller.roll(`${macro} ${extraExpression}`);
-      else roller.roll(macro);
+      const roller = rollExpression(extraExpression ? `${macro} ${extraExpression}` : macro);
 
       return {
         type: InteractionResponseTypes.ChannelMessageWithSource,
@@ -71,6 +68,15 @@ const ROLL_MACRO_COMMAND = buildCommand({
         },
       };
     } catch (error) {
+      if (error instanceof DiceLimitError) {
+        return {
+          type: InteractionResponseTypes.ChannelMessageWithSource,
+          data: {
+            content: `Hey <@${userId}>, this expression is too complex. Use at most 500 characters and 100 dice, or simplify its modifiers.`,
+          },
+        };
+      }
+
       if (error instanceof RangeError) {
         return {
           type: InteractionResponseTypes.ChannelMessageWithSource,

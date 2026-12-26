@@ -4,7 +4,7 @@ import {
   InteractionResponseTypes,
 } from "discord";
 import { z } from "zod";
-import { DiceRoller } from "dice-roller";
+import { DiceLimitError, rollExpression } from "@/commands/dice.ts";
 import { buildCommand, getOptionValue, getUser } from "@/commands/utils.ts";
 
 const ROLL_COMMAND = buildCommand({
@@ -33,9 +33,7 @@ const ROLL_COMMAND = buildCommand({
   },
   run: ({ expression, userId }) => {
     try {
-      const roller = new DiceRoller();
-
-      roller.roll(expression);
+      const roller = rollExpression(expression);
 
       return {
         type: InteractionResponseTypes.ChannelMessageWithSource,
@@ -44,6 +42,15 @@ const ROLL_COMMAND = buildCommand({
         },
       };
     } catch (error) {
+      if (error instanceof DiceLimitError) {
+        return {
+          type: InteractionResponseTypes.ChannelMessageWithSource,
+          data: {
+            content: `Hey <@${userId}>, this expression is too complex. Use at most 500 characters and 100 dice, or simplify its modifiers.`,
+          },
+        };
+      }
+
       if (error instanceof RangeError) {
         return {
           type: InteractionResponseTypes.ChannelMessageWithSource,
