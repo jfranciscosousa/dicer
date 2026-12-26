@@ -1,4 +1,6 @@
-import { test } from "vitest";
+import { expect, test } from "vitest";
+import { env } from "cloudflare:workers";
+import { openKv } from "@/kv.ts";
 import { assertEquals, assertStringIncludes } from "../assert.ts";
 import LIST_MACROS_COMMAND from "@/commands/list_macros.ts";
 import { InteractionResponseTypes, InteractionTypes } from "discord";
@@ -43,6 +45,47 @@ test("list_macros - lists all macros with names and expressions", async () => {
   assertStringIncludes(content, "1d20+5");
   assertStringIncludes(content, "fireball");
   assertStringIncludes(content, "8d6");
+});
+
+test("list_macros - pages through legacy macros and bounds reply size", async () => {
+  await clearKv();
+  const db = (env as { DB: D1Database }).DB;
+  for (let i = 0; i < 12; i++) {
+    await db.prepare("INSERT INTO macros (user_id, macro_name, expression) VALUES (?, ?, ?)")
+      .bind(String(USER_ID), `macro${i}`, "x".repeat(4000)).run();
+  }
+  await setMacro(999n, "private", "1d6");
+  const kv = await openKv();
+  expect(await kv.listPage(USER_ID)).toHaveLength(6);
+
+  const seen: string[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 3; page++) {
+    const result = await LIST_MACROS_COMMAND.handleInteraction({
+      ...interaction,
+      data: { name: "list_macros", options: cursor ? [{ name: "cursor", value: cursor }] : [] },
+    });
+    const content = getContent(result);
+    expect(content.length).toBeLessThanOrEqual(2000);
+    expect(content).not.toContain("private");
+    seen.push(...Array.from(content.matchAll(/- (macro\d+):/g), (match) => match[1]));
+    cursor = content.match(/cursor:(-?\d+)/)?.[1];
+    expect(Boolean(cursor)).toBe(page < 2);
+  }
+  expect(seen).toEqual(Array.from({ length: 12 }, (_, i) => `macro${i}`));
+});
+
+test("list_macros - truncates long names and expressions within Discord's limit", async () => {
+  await clearKv();
+  const db = (env as { DB: D1Database }).DB;
+  for (let i = 0; i < 6; i++) {
+    await db.prepare("INSERT INTO macros (user_id, macro_name, expression) VALUES (?, ?, ?)")
+      .bind(String(USER_ID), `${i}${"😀".repeat(4000)}`, "😀".repeat(4000)).run();
+  }
+  const content = getContent(await LIST_MACROS_COMMAND.handleInteraction(interaction));
+  expect(content.length).toBeLessThanOrEqual(2000);
+  expect(content).toContain("…");
+  expect(content).toContain("Next page:");
 });
 
 test("list_macros - only shows macros for the current user", async () => {

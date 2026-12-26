@@ -30,16 +30,18 @@ export async function openKv() {
       ).bind(String(key[1]), key[2]).first<{ expression: T }>();
       return { value: row?.expression ?? null };
     },
-    async *list<T = string>({ prefix }: { prefix: readonly [string, bigint] }) {
+    async listPage(userId: bigint, cursor?: string) {
       const { results } = await db.prepare(
-        "SELECT macro_name, expression FROM macros WHERE user_id = ? ORDER BY macro_name COLLATE BINARY",
-      ).bind(String(prefix[1])).all<{ macro_name: string; expression: T }>();
-      for (const row of results) {
-        yield {
-          key: ["macro", prefix[1], row.macro_name],
-          value: row.expression,
-        };
-      }
+        `SELECT CAST(rowid AS TEXT) AS cursor, substr(macro_name, 1, 161) AS macro_name, ` +
+          `substr(expression, 1, 181) AS expression FROM macros ` +
+          `WHERE user_id = ? AND rowid ${cursor === undefined ? ">=" : ">"} CAST(? AS INTEGER) ` +
+          `ORDER BY rowid LIMIT 6`,
+      ).bind(String(userId), cursor ?? "-9223372036854775808").all<{
+        cursor: string;
+        macro_name: string;
+        expression: string;
+      }>();
+      return results;
     },
     close() {},
   };
