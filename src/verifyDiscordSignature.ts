@@ -10,7 +10,7 @@ export async function verifyDiscordSignature(
   publicKey: string,
   signature: string,
   timestamp: string,
-  body: string,
+  body: string | Uint8Array<ArrayBuffer>,
 ): Promise<boolean> {
   if (!/^[0-9a-f]{128}$/i.test(signature) || !timestamp) {
     return false;
@@ -23,10 +23,10 @@ export async function verifyDiscordSignature(
     false,
     ["verify"],
   );
-  return crypto.subtle.verify(
-    "Ed25519",
-    key,
-    hexToBytes(signature),
-    new TextEncoder().encode(timestamp + body),
-  );
+  const prefix = new TextEncoder().encode(timestamp);
+  const payload = typeof body === "string" ? new TextEncoder().encode(body) : body;
+  const message = new Uint8Array(prefix.length + payload.length);
+  message.set(prefix);
+  message.set(payload, prefix.length);
+  return crypto.subtle.verify("Ed25519", key, hexToBytes(signature), message);
 }

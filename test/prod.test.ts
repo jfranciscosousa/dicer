@@ -62,6 +62,10 @@ test.each([
   ["missing headers", {}],
   ["missing signature", { "X-Signature-Timestamp": "1234567890" }],
   ["missing timestamp", { "X-Signature-Ed25519": "a".repeat(128) }],
+  ["malformed timestamp", {
+    "X-Signature-Timestamp": "not-a-timestamp",
+    "X-Signature-Ed25519": "a".repeat(128),
+  }],
   ["short signature", {
     "X-Signature-Timestamp": "1234567890",
     "X-Signature-Ed25519": "a".repeat(126),
@@ -78,6 +82,55 @@ test.each([
   });
   expect(response.status).toBe(401);
   expect(await response.json()).toEqual({ error: "Invalid request" });
+});
+
+test("rejects malformed headers before reading the body", async () => {
+  const request = new Request("http://localhost/bot", {
+    method: "POST",
+    body: "unread",
+  });
+  const response = await app.fetch(request);
+  expect(response.status).toBe(401);
+  expect(request.bodyUsed).toBe(false);
+});
+
+test("rejects oversized streamed bodies regardless of Content-Length", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(65536));
+      controller.enqueue(new Uint8Array(1));
+      controller.close();
+    },
+  });
+  const response = await app.request("/bot", {
+    method: "POST",
+    headers: {
+      "X-Signature-Timestamp": "1234567890",
+      "X-Signature-Ed25519": "a".repeat(128),
+      "Content-Length": "1",
+    },
+    body: stream,
+  });
+  expect(response.status).toBe(413);
+});
+
+test("rejects signed malformed JSON", async () => {
+  const timestamp = "1234567890";
+  const body = "{";
+  const signature = await crypto.subtle.sign(
+    "Ed25519", privateKey, new TextEncoder().encode(timestamp + body),
+  );
+  const response = await app.request("/bot", {
+    method: "POST",
+    headers: {
+      "X-Signature-Timestamp": timestamp,
+      "X-Signature-Ed25519": Array.from(new Uint8Array(signature), (byte) =>
+        byte.toString(16).padStart(2, "0")
+      ).join(""),
+    },
+    body,
+  });
+  expect(response.status).toBe(400);
 });
 
 for (const name of [undefined, "unknown"]) {
