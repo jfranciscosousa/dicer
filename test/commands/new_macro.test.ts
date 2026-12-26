@@ -79,3 +79,11 @@ test("new_macro - too many dice returns chill message", async () => {
   assertEquals(result.type, InteractionResponseTypes.ChannelMessageWithSource);
   assertStringIncludes(getContent(result), "chill out");
 });
+
+
+test("new_macro - does not save an expression over the limit", async () => {
+  await clearKv();
+  const result = await NEW_MACRO_COMMAND.handleInteraction(buildInteraction("large", "101d6"));
+  assertStringIncludes(getContent(result), "100 dice");
+  assertEquals(await getMacro(USER_ID, "large"), null);
+});
