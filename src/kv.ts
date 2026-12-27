@@ -37,12 +37,18 @@ export async function openKv() {
       return { value: row?.expression ?? null };
     },
     async listPage(userId: bigint, cursor?: string) {
-      const { results } = await db.prepare(
-        `SELECT CAST(rowid AS TEXT) AS cursor, substr(macro_name, 1, 161) AS macro_name, ` +
+      const id = String(userId);
+      // Resolve the full name in D1 so even a long legacy name has a short cursor.
+      const after = cursor === undefined ? "" :
+        "AND macro_name > (SELECT macro_name FROM macros WHERE rowid = ?2 AND user_id = ?1) ";
+      const query = db.prepare(
+        `SELECT 'm' || rowid AS cursor, substr(macro_name, 1, 161) AS macro_name, ` +
           `substr(expression, 1, 181) AS expression FROM macros ` +
-          `WHERE user_id = ? AND rowid ${cursor === undefined ? ">=" : ">"} CAST(? AS INTEGER) ` +
-          `ORDER BY rowid LIMIT 6`,
-      ).bind(String(userId), cursor ?? "-9223372036854775808").all<{
+          `WHERE user_id = ?1 ${after}ORDER BY macros.macro_name LIMIT 6`,
+      );
+      const { results } = await (cursor === undefined
+        ? query.bind(id)
+        : query.bind(id, cursor.slice(1))).all<{
         cursor: string;
         macro_name: string;
         expression: string;

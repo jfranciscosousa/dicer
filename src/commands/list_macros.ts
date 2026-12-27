@@ -21,7 +21,7 @@ const LIST_MACROS_COMMAND = buildCommand({
   buildArguments: (interaction) => {
     const schema = z.object({
       userId: z.string().or(z.bigint()).transform(BigInt),
-      cursor: z.string().regex(/^-?\d{1,19}$/).optional(),
+      cursor: z.string().optional(),
     });
 
     return schema.parse({
@@ -30,18 +30,21 @@ const LIST_MACROS_COMMAND = buildCommand({
     });
   },
   run: async ({ userId, cursor }) => {
+    const restart = {
+      type: InteractionResponseTypes.ChannelMessageWithSource,
+      data: { content: "This cursor is no longer valid. Run /list_macros without a cursor to start again." },
+    } as const;
+    if (cursor !== undefined && !/^m-?\d{1,19}$/.test(cursor)) return restart;
+
     const kv = await openKv();
     const rows = await kv.listPage(userId, cursor);
     kv.close();
 
     if (!rows.length) {
+      if (cursor !== undefined) return restart;
       return {
         type: InteractionResponseTypes.ChannelMessageWithSource,
-        data: {
-          content: cursor === undefined
-            ? `You don't have macros yet <@${userId}>. Please create one first.`
-            : `There are no more macros for <@${userId}>.`,
-        },
+        data: { content: `You don't have macros yet <@${userId}>. Please create one first.` },
       };
     }
 

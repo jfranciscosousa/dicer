@@ -15,9 +15,21 @@ test("D1 preserves large user IDs, overwrites, long strings and user-scoped list
   expect((await kv.get(["macro", userId, "attack"])).value).toBe(expression);
   expect((await kv.get(["macro", userId + 1n, "attack"])).value).toBeNull();
   const records = await kv.listPage(userId);
-  expect(records.map(({ macro_name }) => macro_name)).toEqual(["zeta", "attack"]);
-  expect(records[1].expression).toBe(expression.slice(0, 181));
+  expect(records.map(({ macro_name }) => macro_name)).toEqual(["attack", "zeta"]);
+  expect(records[0].expression).toBe(expression.slice(0, 181));
   await kv.set(["macro", userId, "quote' ; DROP TABLE macros; --"], "1d6");
   expect((await kv.get(["macro", userId, "zeta"])).value).toBe("1d20");
   kv.close();
+});
+
+test("D1 accepts an empty name as a pagination boundary", async () => {
+  await clearKv();
+  const kv = await openKv();
+  const userId = 123n;
+  await kv.set(["macro", userId, "é"], "1d6");
+  await kv.set(["macro", userId, ""], "2d6");
+  const [first] = await kv.listPage(userId);
+  expect(first.macro_name).toBe("");
+  const next = await kv.listPage(userId, first.cursor);
+  expect(next.map(({ macro_name }) => macro_name)).toEqual(["é"]);
 });
