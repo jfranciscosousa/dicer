@@ -50,7 +50,7 @@ const NEW_MACRO_COMMAND = buildCommand({
       if (!saved) {
         return {
           type: InteractionResponseTypes.ChannelMessageWithSource,
-          data: { content: `<@${userId}> you have reached the limit of ${MACRO_LIMIT} macros. You can still update existing macros.` },
+          data: { content: `<@${userId}> you have reached the limit of ${MACRO_LIMIT} macros. Update an existing macro or use \`/delete_macro\` to free a slot.` },
         };
       }
 
