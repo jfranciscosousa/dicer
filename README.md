@@ -14,11 +14,10 @@ Keep these pins aligned. Install the local tools with `mise install` before
 installing dependencies. pnpm shares dependency files across local projects; it does not
 reduce the deployed Worker bundle.
 
-For [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/),
-set `NODE_VERSION=26.15.1` and `PNPM_VERSION=12.18.0` in Build Variables and Secrets.
-Keep these values aligned with the repository pins. Do not add `.tool-versions`:
-Cloudflare attempts to install its tools before the build, and its build image
-can lack the pnpm plugin.
+[Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+takes the Node version from `.node-version` and the pnpm version from the repository pins.
+No build variables are necessary. Do not add `.tool-versions`: Cloudflare attempts to install
+its tools before the build, and its build image can lack the pnpm plugin.
 
 Macros use Cloudflare D1 through the `DB` binding. The `macros` table stores user
 IDs as text to preserve Discord snowflake precision. Its primary key combines
@@ -111,9 +110,8 @@ After approval:
    or execute `migrations/0001_macros.sql` in the D1 dashboard console.
 2. Create or select the Cloudflare Worker named `dicer`. For Workers Builds Git
    integration, select `master` as the production branch, set the build command
-   to `pnpm install --frozen-lockfile && pnpm run build`, and set the deploy command
-   to `pnpm run deploy`. Set `SKIP_DEPENDENCY_INSTALL=1` to use the explicit frozen
-   install instead of automatic dependency installation.
+   to `pnpm run build`, and set the deploy command to `pnpm run deploy`. Workers
+   Builds installs dependencies with the frozen lockfile.
    Keep preview branch deployments disabled. No Pages output directory is required.
 3. Set `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, and `DISCORD_BOT_TOKEN` as
    Worker secrets for the intended environment. Keep secrets out of Git. Existing
